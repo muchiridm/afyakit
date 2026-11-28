@@ -1,3 +1,4 @@
+import 'personal_archive_screen.dart';
 import 'package:afyakit/app/providers/app_profile_providers.dart';
 import '../profiles_controller.dart';
 import 'profile_self_app_access_section.dart';
@@ -256,6 +257,13 @@ class _MemberSelfProfileScreenState
                         textAlign: TextAlign.center,
                       ),
                       const SizedBox(height: 20),
+                      if (_associationId != null)
+                        TextButton.icon(
+                          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                            builder: (_) => PersonalArchiveScreen(profileId: _associationId!),
+                          )),
+                          icon: const Icon(Icons.history), label: const Text('My personal archive'),
+                        ),
                       ProfileSelfAppAccessSection(
                         profileId: _associationId,
                         currentAppId: ref.watch(appIdProvider),
