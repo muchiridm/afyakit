@@ -280,6 +280,27 @@ class ProfilesService {
     );
   }
 
+  Uri representativeEnrolmentUri(RepresentativeProfileSummary grant) {
+    final base = routes.recordsProfileCreate();
+    return base.replace(path: '${base.path}/representative-grants/${grant.grantId}/enrolment/${grant.profileId}');
+  }
+
+  Future<Map<String, dynamic>> representativeEnrolmentOptions(RepresentativeProfileSummary grant) async {
+    _checkCurrent();
+    final response = await api.getUri<Object?>(representativeEnrolmentUri(grant));
+    _checkCurrent();
+    return Map<String, dynamic>.from(response.data as Map);
+  }
+
+  Future<void> enrolRepresentedProfile(RepresentativeProfileSummary grant, Map<String, dynamic> options) async {
+    _checkCurrent();
+    await api.postUri<Object?>(representativeEnrolmentUri(grant), data: {
+      'destination_app_id': options['destination_app_id'],
+      'revision': options['revision'], 'accepted': true,
+      'notice_version': (options['consent'] as Map)['version'],
+    });
+  }
+
   Future<List<RepresentativeProfileSummary>> representedProfiles() async {
     final base = routes.recordsProfileCreate();
     _checkCurrent();

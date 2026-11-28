@@ -37,14 +37,14 @@ class RepresentativeProfilesScreen extends ConsumerWidget {
             const Padding(
               padding: EdgeInsets.all(16),
               child: Text(
-                'Act only within the patient’s approved scope. Application sharing and enrolment are unavailable.',
+                'Act only within the patient’s approved scope. Enrolment requires a destination-specific grant and explicit consent. Withdrawal is unavailable.',
               ),
             ),
             if (rows.isEmpty)
               const ListTile(title: Text('No active representative grants')),
             for (final row in rows)
               ListTile(
-                onTap: row.allowedActions.isEmpty
+                onTap: row.allowedActions.isEmpty && row.enrolmentActions.isEmpty
                     ? null
                     : () => Navigator.of(context).push(
                         MaterialPageRoute<void>(

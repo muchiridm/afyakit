@@ -179,6 +179,34 @@ class _HomeState extends State<_Home> {
     }
   }
 
+  bool enrolling = false;
+  Future<void> enrol() async {
+    setState(() => enrolling = true);
+    try {
+      final options = await widget.profiles.representativeEnrolmentOptions(widget.grant);
+      if (!mounted || !widget.profiles.isCurrent()) return;
+      if (!(options['allowed_actions'] as List).contains('records.profile.enrol')) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Enrolment unavailable or already completed.')));
+        return;
+      }
+      final accepted = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
+        title: Text('Enrol in ${options['destination_app_id']}'),
+        content: Text('Acting as representative. ${(options['consent'] as Map)['notice']}'),
+        actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('I authorize enrolment'))],
+      ));
+      if (accepted != true || !mounted || !widget.profiles.isCurrent()) return;
+      await widget.profiles.enrolRepresentedProfile(widget.grant, options);
+      if (mounted && widget.profiles.isCurrent()) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Enrolment completed. Return to grants and refresh available actions.')));
+      }
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Enrolment unavailable. Refresh the grant and review consent again.')));
+    } finally {
+      if (mounted) setState(() => enrolling = false);
+    }
+  }
+
   Future<void> editContact() async {
     var phone = '', email = '';
     final values = await showDialog<Map<String, String>>(
@@ -247,6 +275,8 @@ class _HomeState extends State<_Home> {
       const Text(
         'Representative context. Your entries are attributed to you, not to the patient.',
       ),
+      if (widget.grant.enrolmentActions.contains('records.profile.enrol'))
+        FilledButton(onPressed: enrolling ? null : enrol, child: const Text('Review application enrolment')),
       if (profile != null)
         FutureBuilder<Profile>(
           future: profile,

@@ -11,6 +11,45 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:afyakit/core/api/afyakit/client.dart';
 
 void main() {
+  testWidgets('destination enrolment requires current options and deliberate consent', (tester) async {
+    final dio = Dio();
+    final writes = <Map<String, dynamic>>[];
+    dio.interceptors.add(InterceptorsWrapper(onRequest: (request, handler) {
+      expect(request.path, contains('/representative-grants/synthetic-grant/enrolment/patient'));
+      expect(request.headers['x-representative-grant-revision'], '3');
+      if (request.method == 'POST') writes.add(Map<String, dynamic>.from(request.data as Map));
+      handler.resolve(Response(requestOptions: request, statusCode: 200, data: request.method == 'POST'
+        ? {'ok': true, 'profile_id': 'patient'}
+        : {'destination_app_id': 'afyatracker', 'revision': 'original-revision',
+          'allowed_actions': ['records.profile.enrol'],
+          'consent': {'version': 'profile-app-sharing-v1', 'notice': 'Synthetic explicit consent notice'}}));
+    }));
+    final base = ProfilesService(api: AfyaKitClient(dio), routes: AfyaKitRoutes('demo'), isCurrent: () => true);
+    await tester.pumpWidget(ProviderScope(overrides: [
+      profilesServiceReadyProvider.overrideWith((ref) async => base),
+      appIdProvider.overrideWithValue('afyatracker'),
+    ], child: MaterialApp(home: RepresentativePersonalScreen(grant: RepresentativeProfileSummary(
+      profileId: 'patient', fullName: 'Synthetic Patient',
+      validUntil: DateTime.now().add(const Duration(hours: 1)), grantId: 'synthetic-grant', revision: 3,
+      enrolmentActions: const ['records.profile.enrol'],
+    )))));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Review application enrolment'));
+    await tester.pumpAndSettle();
+    expect(writes, isEmpty);
+    expect(find.textContaining('Synthetic explicit consent notice'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(writes, isEmpty);
+    await tester.tap(find.text('Review application enrolment'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('I authorize enrolment'));
+    await tester.pumpAndSettle();
+    expect(writes.single, {'destination_app_id': 'afyatracker', 'revision': 'original-revision',
+      'accepted': true, 'notice_version': 'profile-app-sharing-v1'});
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets(
     'representative workspace exposes phone/email only and no clinical or enrolment actions',
     (tester) async {

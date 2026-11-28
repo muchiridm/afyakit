@@ -780,6 +780,7 @@ class RepresentativeProfileSummary {
     this.grantId = '',
     this.revision = 0,
     this.allowedActions = const [],
+    this.enrolmentActions = const [],
     this.allowedDocumentTypes = const [],
   });
   final String profileId;
@@ -787,9 +788,10 @@ class RepresentativeProfileSummary {
   final DateTime validUntil;
   final String grantId;
   final int revision;
-  final List<String> allowedActions, allowedDocumentTypes;
+  final List<String> allowedActions, allowedDocumentTypes, enrolmentActions;
   factory RepresentativeProfileSummary.fromMap(Map<String, Object?> value) =>
       RepresentativeProfileSummary(
+        enrolmentActions: List<String>.from(value['enrolment_actions'] as List? ?? const []),
         allowedDocumentTypes: List<String>.from(
           value['allowed_document_types'] as List? ?? const [],
         ),
