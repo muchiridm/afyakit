@@ -305,7 +305,7 @@ class SessionController extends StateNotifier<AsyncValue<AuthUser?>> {
 
       // The frontend resolves staffRoles for the active app.
 
-      final fresh = await svc.loadSession(registerIfMissing: true);
+      final fresh = await svc.loadSession();
 
       if (_disposed || generation != _sessionGeneration) return;
       _lastNetworkFetchAt = DateTime.now();

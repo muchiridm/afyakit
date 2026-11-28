@@ -35,7 +35,15 @@ final authServiceProvider = FutureProvider.family<AuthService, String>((
   );
 });
 
-enum OtpNextStep { collectEmail, collectName, recoverAccount, done }
+class IdentityChoiceRequired implements Exception {}
+
+enum OtpNextStep {
+  chooseIdentity,
+  collectEmail,
+  collectName,
+  recoverAccount,
+  done,
+}
 
 OtpNextStep _parseNextStep(String? s) {
   switch ((s ?? '').trim()) {
@@ -60,9 +68,7 @@ OtpNextStep _nextFromUser(AuthUser u, {required String appId}) {
     case 'complete_contact':
       return OtpNextStep.collectName;
     case 'link_contact':
-      throw StateError(
-        'Native Contact link requires trusted account provisioning or recovery.',
-      );
+      throw IdentityChoiceRequired();
     case 'done':
       return OtpNextStep.done;
     default:
@@ -140,12 +146,14 @@ class AuthService {
     required this.client,
     required this.routes,
     required this.appId,
+    this.firebaseAuth,
   });
   final String tenantId;
   final AfyaKitClient client;
   final AfyaKitRoutes routes;
   final String appId;
-  fb.FirebaseAuth get _auth => fb.FirebaseAuth.instance;
+  final fb.FirebaseAuth? firebaseAuth;
+  fb.FirebaseAuth get _auth => firebaseAuth ?? fb.FirebaseAuth.instance;
   Dio get _dio => client.dio;
   AuthUser? _cachedUser;
   AuthUser? get currentUser => _cachedUser;
@@ -516,8 +524,55 @@ class AuthService {
     }
   }
 
+  Future<Map<String, dynamic>> identityClaim(
+    String action, {
+    int revision = 0,
+    String? accountNumber,
+  }) async {
+    final uid = _auth.currentUser?.uid;
+    if (uid == null) throw StateError('Sign in again.');
+    final base = routes.getCurrentUser();
+    final suffix = switch (action) {
+      'submit' => '',
+      'get' => '/me',
+      'cancel' => '/me/cancel',
+      'bind' => '/me/bind',
+      _ => throw ArgumentError('Unsupported claim action'),
+    };
+    final uri = base.replace(
+      path: base.path.replaceFirst('/session/me', '/identity-claims') + suffix,
+    );
+    try {
+      final options = await _authHeaderFresh();
+      if (_auth.currentUser?.uid != uid) throw StateError('Account changed.');
+      final data = {
+        'revision': revision,
+        if (action == 'submit') 'account_number': accountNumber,
+        if (action == 'submit' || action == 'bind') ...{
+          'accepted': true,
+          'notice_version': 'existing-contact-claim-v1',
+        },
+      };
+      final response = action == 'get'
+          ? await _dio.getUri<Object?>(uri, options: options)
+          : await _dio.postUri<Object?>(uri, data: data, options: options);
+      if (_auth.currentUser?.uid != uid) throw StateError('Account changed.');
+      return _asJsonMap(response.data);
+    } on DioException catch (error) {
+      final code = _asJsonMap(error.response?.data)['error'];
+      if (code == 'FRESH_PHONE_AUTHENTICATION_REQUIRED') {
+        throw StateError('Sign in by phone again within five minutes.');
+      }
+      if (error.response?.statusCode == 503) {
+        throw StateError('Identity verification is not operational yet.');
+      }
+      throw StateError(
+        'Claim unavailable. Refresh status or contact support; no identity has been disclosed.',
+      );
+    }
+  }
+
   Future<CheckStatusResult> checkUserStatusAfterFirebaseLogin() async {
-    await registerMember();
     final AuthUser user = await loadSession();
     final bool recoveryRequired = user.recoveryRequired;
     final OtpNextStep next = recoveryRequired
@@ -551,7 +606,7 @@ class AuthService {
   // ─────────────────────────────────────────────
   // Session (AUTH REQUIRED, ALWAYS)
   // ─────────────────────────────────────────────
-  Future<AuthUser> loadSession({bool registerIfMissing = false}) async {
+  Future<AuthUser> loadSession() async {
     final uri = routes.getCurrentUser();
     try {
       final authed = await _authHeaderFresh();
@@ -576,15 +631,12 @@ class AuthService {
       return user;
     } on DioException catch (ex) {
       // A newly Firebase-authenticated phone user may not yet have a tenant
-      // AuthUser. Register only for the specific missing-user 404, never for
-      // unauthorized, disabled, missing-app, or other failures.
+      // AuthUser. Offer a deliberate identity choice only for this specific 404;
+      // never allocate an identity from session loading.
       final missingTenantUser =
           ex.response?.statusCode == 404 &&
           _readErrorMessage(ex.response?.data) == 'Tenant user not found';
-      if (registerIfMissing && missingTenantUser) {
-        await registerMember();
-        return loadSession(); // Exactly one retry; no recursive enrollment.
-      }
+      if (missingTenantUser) throw IdentityChoiceRequired();
       _failDio('loadSession', ex);
     }
   }

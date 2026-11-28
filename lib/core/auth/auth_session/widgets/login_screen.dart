@@ -1,3 +1,5 @@
+import 'identity_claim_step.dart';
+import 'package:firebase_auth/firebase_auth.dart' as fb;
 // lib/core/auth/auth_session/widgets/login_screen.dart
 
 import 'package:afyakit/core/auth/auth_session/controllers/login_controller.dart';
@@ -57,6 +59,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
       if (prevStep != nextStep) {
         switch (nextStep) {
+          case LoginStep.chooseIdentity:
+            break;
           case LoginStep.phone:
             _otpCtrl.clear();
             _emailOtpCtrl.clear();
@@ -174,6 +178,22 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     );
   }
 
+  Widget _identityStep() => StreamBuilder<fb.User?>(
+    stream: fb.FirebaseAuth.instance.authStateChanges(),
+    initialData: fb.FirebaseAuth.instance.currentUser,
+    builder: (_, snapshot) {
+      if (snapshot.data == null) {
+        return const Text('Sign in by phone to continue.');
+      }
+      return IdentityClaimStep(
+        key: ValueKey((_ctrl, ref.watch(appIdProvider), snapshot.data!.uid)),
+        request: _ctrl.identityClaim,
+        registerNew: _ctrl.registerNewPerson,
+        reauthenticate: _ctrl.reset,
+      );
+    },
+  );
+
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(loginControllerProvider);
@@ -204,6 +224,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     _StepHint(text: state.stepHint),
                     const SizedBox(height: 16),
                     switch (state.step) {
+                      LoginStep.chooseIdentity => _identityStep(),
                       LoginStep.phone => _phoneStep(state),
                       LoginStep.otp => _otpStep(state),
                       LoginStep.emailEntry => _emailEntryStep(state),

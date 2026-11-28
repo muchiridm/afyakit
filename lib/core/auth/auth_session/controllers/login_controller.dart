@@ -12,7 +12,15 @@ import 'package:firebase_auth/firebase_auth.dart' as fb;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-enum LoginStep { phone, otp, emailEntry, emailOtp, nameEntry, recoverAccount }
+enum LoginStep {
+  chooseIdentity,
+  phone,
+  otp,
+  emailEntry,
+  emailOtp,
+  nameEntry,
+  recoverAccount,
+}
 
 @immutable
 class LoginState {
@@ -172,6 +180,8 @@ class LoginController extends StateNotifier<LoginState> {
 
   String _hintForStep(LoginStep step) {
     switch (step) {
+      case LoginStep.chooseIdentity:
+        return 'Choose new-person registration or an independently reviewed existing-record claim.';
       case LoginStep.phone:
         return 'Enter your phone number to continue.';
       case LoginStep.otp:
@@ -201,6 +211,8 @@ class LoginController extends StateNotifier<LoginState> {
 
   LoginStep _mapOtpNextToLoginStep(OtpNextStep next) {
     switch (next) {
+      case OtpNextStep.chooseIdentity:
+        return LoginStep.chooseIdentity;
       case OtpNextStep.collectEmail:
         return LoginStep.nameEntry; // Email registration is optional.
       case OtpNextStep.collectName:
@@ -223,12 +235,48 @@ class LoginController extends StateNotifier<LoginState> {
   }
 
   Future<OtpNextStep> _postAuthNextStep(AuthService svc) async {
-    final status = await svc.checkUserStatusAfterFirebaseLogin();
-    // checkUserStatusAfterFirebaseLogin already registers and retrieves the
-    // authoritative session. Publish it without another HTTP request.
-    _ref.read(sessionControllerProvider(_tenantId).notifier)
-        .acceptAuthenticatedUser(status.user);
-    return status.next;
+    try {
+      final status = await svc.checkUserStatusAfterFirebaseLogin();
+      // checkUserStatusAfterFirebaseLogin retrieves the
+      // authoritative session. Publish it without another HTTP request.
+      _ref
+          .read(sessionControllerProvider(_tenantId).notifier)
+          .acceptAuthenticatedUser(status.user);
+      return status.next;
+    } on IdentityChoiceRequired {
+      return OtpNextStep.chooseIdentity;
+    }
+  }
+
+  Future<Map<String, dynamic>> identityClaim(
+    String action, {
+    int revision = 0,
+    String? accountNumber,
+  }) async {
+    final service = await _auth();
+    if (!mounted) throw StateError('Login context changed');
+    final result = await service.identityClaim(
+      action,
+      revision: revision,
+      accountNumber: accountNumber,
+    );
+    if (!mounted) throw StateError('Login context changed');
+    return result;
+  }
+
+  Future<void> registerNewPerson() async {
+    final service = await _auth();
+    if (!mounted) return;
+    await service.registerMember();
+    if (!mounted) return;
+    final next = await _postAuthNextStep(service);
+    if (!mounted) return;
+    if (next == OtpNextStep.done) {
+      _closeNow();
+      return;
+    }
+    final step = _mapOtpNextToLoginStep(next);
+    state = state.copyWith(step: step, stepHint: _hintForStep(step));
   }
 
   // ─────────────────────────────────────────────
