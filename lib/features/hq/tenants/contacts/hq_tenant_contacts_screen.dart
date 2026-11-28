@@ -142,16 +142,6 @@ class _HqTenantContactsScreenState
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => RepresentativeGovernanceScreen(
-                    reviewTenant: widget.tenantId,
-                  ),
-                ),
-              ),
-              child: const Text('Review transition'),
-            ),
-            TextButton(
               onPressed: () => Navigator.pop(ctx),
               child: const Text('Cancel'),
             ),
@@ -400,6 +390,16 @@ class _HqTenantContactsScreenState
       appBar: AppBar(
         title: Text('Tenant Contacts · ${widget.tenantId}'),
         actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => RepresentativeGovernanceScreen(
+                  reviewTenant: widget.tenantId,
+                ),
+              ),
+            ),
+            child: const Text('Review transition'),
+          ),
           TextButton(
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
