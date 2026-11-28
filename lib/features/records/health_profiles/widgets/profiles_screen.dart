@@ -1,5 +1,6 @@
 import 'package:afyakit/core/auth/auth_user/providers/current_users_providers.dart';
 import 'member_self_profile_screen.dart';
+import 'representative_profiles_screen.dart';
 import 'profile_registration_confirmation.dart';
 import '../profiles_service.dart';
 import 'package:afyakit/features/records/native_contacts/native_contact.dart';
@@ -513,6 +514,14 @@ class _ProfilesScreenState extends ConsumerState<ProfilesScreen> {
             onPressed: state.isSaving ? null : _enrolExistingProfile,
             icon: const Icon(Icons.person_add_alt_1_outlined),
             label: const Text('Enrol existing'),
+          ),
+        if (_memberMode && !widget.selectionMode && !_missingMemberAccount)
+          TextButton.icon(
+            onPressed: () => Navigator.of(context).push<void>(MaterialPageRoute(
+              builder: (_) => const RepresentativeProfilesScreen(),
+            )),
+            icon: const Icon(Icons.people_outline),
+            label: const Text('Representative grants'),
           ),
         if (_memberMode && !widget.selectionMode && !_missingMemberAccount)
           TextButton.icon(

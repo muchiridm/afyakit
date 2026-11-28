@@ -283,16 +283,8 @@ class ProfilesController extends StateNotifier<ProfilesState> {
     state = state.copyWith(isSaving: true, clearError: true);
 
     try {
-      if (_memberMode &&
-          !const <ProfileContactRelationship>{
-            ProfileContactRelationship.self,
-            ProfileContactRelationship.child,
-            ProfileContactRelationship.parent,
-            ProfileContactRelationship.guardian,
-          }.contains(input.relationship)) {
-        throw StateError(
-          'Select Self, Child, Parent or Guardian when creating a member profile.',
-        );
+      if (_memberMode && input.relationship != ProfileContactRelationship.self) {
+        throw StateError('Representative registration is unavailable; select Self.');
       }
       final effectiveInput = _withFixedContact(input);
       final created = await _service.create(

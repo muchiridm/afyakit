@@ -770,3 +770,16 @@ class ProfileContactLinkInput {
     'is_active': isActive,
   };
 }
+
+/// Grant discovery is deliberately not a clinical Profile or a navigation permission.
+class RepresentativeProfileSummary {
+  const RepresentativeProfileSummary({required this.profileId, required this.fullName, required this.validUntil});
+  final String profileId;
+  final String fullName;
+  final DateTime validUntil;
+  factory RepresentativeProfileSummary.fromMap(Map<String, Object?> value) => RepresentativeProfileSummary(
+    profileId: value['profile_id'] as String,
+    fullName: value['full_name'] as String,
+    validUntil: DateTime.parse(value['valid_until'] as String),
+  );
+}

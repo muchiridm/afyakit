@@ -20,7 +20,12 @@ class _ContactLinkedProfilesScreenState
     extends ConsumerState<ContactLinkedProfilesScreen> {
   String get account => widget.contact.accountNumber;
   Future<void> _edit({Profile? existing}) async {
-    if (widget.contact.status != 'active') return;
+    if (widget.contact.status != 'active' ||
+        (existing != null &&
+            (existing.relationship == null ||
+                existing.relationship == ProfileContactRelationship.self))) {
+      return;
+    }
     final value =
         await showDialog<
           ({String id, ProfileContactRelationship relationship})
@@ -107,7 +112,11 @@ class _ContactLinkedProfilesScreenState
   }
 
   Future<void> _unlink(Profile p) async {
-    if (widget.contact.status != 'active') return;
+    if (widget.contact.status != 'active' ||
+        p.relationship == null ||
+        p.relationship == ProfileContactRelationship.self) {
+      return;
+    }
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
@@ -188,7 +197,7 @@ class _ContactLinkedProfilesScreenState
                   const Padding(
                     padding: EdgeInsets.all(8),
                     child: Text(
-                      'Relationship describes the patient relative to this Contact. Links do not themselves confer staff authority.',
+                      'Relationship describes the patient relative to this Contact. Relationships do not grant representative access. Canonical self ownership is protected.',
                     ),
                   ),
                   for (final p in items)
@@ -204,7 +213,11 @@ class _ContactLinkedProfilesScreenState
                           children: [
                             IconButton(
                               tooltip: 'Edit relationship',
-                              onPressed: state.busy
+                              onPressed:
+                                  state.busy ||
+                                      p.relationship == null ||
+                                      p.relationship ==
+                                          ProfileContactRelationship.self
                                   ? null
                                   : () => _edit(existing: p),
                               icon: const Icon(Icons.edit_outlined),
@@ -213,6 +226,9 @@ class _ContactLinkedProfilesScreenState
                               tooltip: 'Unlink',
                               onPressed:
                                   state.busy ||
+                                      p.relationship == null ||
+                                      p.relationship ==
+                                          ProfileContactRelationship.self ||
                                       widget.contact.status != 'active'
                                   ? null
                                   : () => _unlink(p),
@@ -257,7 +273,11 @@ class _LinkProfileDialogState extends State<_LinkProfileDialog> {
             ProfileContactRelationship.other,
           ]
         : ProfileContactRelationship.values
-              .where((r) => r != ProfileContactRelationship.insurance)
+              .where(
+                (r) =>
+                    r != ProfileContactRelationship.insurance &&
+                    r != ProfileContactRelationship.self,
+              )
               .toList();
     if (!allowed.contains(_relation)) _relation = allowed.last;
     return AlertDialog(

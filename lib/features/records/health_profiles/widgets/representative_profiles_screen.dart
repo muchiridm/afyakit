@@ -1,0 +1,56 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../profile_models.dart';
+import '../profiles_service.dart';
+
+final representativeProfilesProvider =
+    FutureProvider.autoDispose<List<RepresentativeProfileSummary>>((ref) async {
+      final service = await ref.watch(profilesServiceReadyProvider.future);
+      return service.representedProfiles();
+    });
+
+class RepresentativeProfilesScreen extends ConsumerWidget {
+  const RepresentativeProfilesScreen({super.key});
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final summaries = ref.watch(representativeProfilesProvider);
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Representative grants'),
+        actions: [
+          IconButton(
+            onPressed: () => ref.invalidate(representativeProfilesProvider),
+            icon: const Icon(Icons.refresh),
+          ),
+        ],
+      ),
+      body: summaries.when(
+        skipLoadingOnRefresh: false,
+        skipLoadingOnReload: false,
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (_, _) =>
+            const Center(child: Text('Representative grants are unavailable.')),
+        data: (rows) => ListView(
+          children: [
+            const Padding(
+              padding: EdgeInsets.all(16),
+              child: Text(
+                'Active, accepted grants only. Personal records and application sharing are not available through representative grants yet.',
+              ),
+            ),
+            if (rows.isEmpty)
+              const ListTile(title: Text('No active representative grants')),
+            for (final row in rows)
+              ListTile(
+                title: Text(row.fullName),
+                subtitle: Text(
+                  '${row.profileId} · Valid until ${row.validUntil.toLocal()}',
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}

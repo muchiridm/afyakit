@@ -280,6 +280,16 @@ class ProfilesService {
     );
   }
 
+  Future<List<RepresentativeProfileSummary>> representedProfiles() async {
+    final base = routes.recordsProfileCreate();
+    _checkCurrent();
+    final response = await api.getUri<Object?>(base.replace(path: '${base.path}/representative-grants'));
+    _checkCurrent();
+    final rows = _asMap(response.data)['profiles'];
+    if (rows is! List) throw const FormatException('Representative summaries missing');
+    return rows.map((row) => RepresentativeProfileSummary.fromMap(_asMap(row))).toList(growable: false);
+  }
+
   Future<String?> personalProfileId() async {
     final base = routes.recordsProfileCreate();
     _checkCurrent();
