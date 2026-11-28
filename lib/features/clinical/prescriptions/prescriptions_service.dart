@@ -110,7 +110,7 @@ class PrescriptionsService {
   // Mutations
   // ─────────────────────────────────────────────
 
-  Future<Prescription> create(PrescriptionCreateInput input) async {
+  Future<Prescription?> create(PrescriptionCreateInput input) async {
     if (!isCurrent()) throw StateError('File session changed');
     _requiredId(input.profileId, 'profileId');
     _requiredId(input.prescriptionId, 'prescriptionId');
@@ -122,7 +122,12 @@ class PrescriptionsService {
     );
 
     if (!isCurrent()) throw StateError('Session changed');
-    return _readPrescription(_asMap(response.data)['prescription']);
+    final result = _asMap(_asMap(response.data)['prescription']);
+    if (result['ok'] == true &&
+        result['prescription_id'] == input.prescriptionId) {
+      return null;
+    }
+    return _readPrescription(result);
   }
 
   Future<Prescription> approve({
@@ -179,7 +184,7 @@ class PrescriptionsService {
   // Prescription upload
   // ─────────────────────────────────────────────
 
-  Future<Prescription> uploadAndCreate({
+  Future<Prescription?> uploadAndCreate({
     required String tenantId,
     required String profileId,
     required PickedPrescriptionFile file,

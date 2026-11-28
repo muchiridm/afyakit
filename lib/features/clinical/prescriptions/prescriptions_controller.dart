@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:afyakit/core/files/private_file.dart';
 // lib/features/clinical/prescriptions/prescriptions_controller.dart
 
@@ -128,7 +129,8 @@ class PrescriptionsController extends StateNotifier<PrescriptionsState> {
         prescribedOn: prescribedOn,
       );
 
-      final next = <Prescription>[saved, ...state.items]
+      if (!mounted) return;
+      final next = <Prescription>[if (saved != null) saved, ...state.items]
           .where(
             (Prescription prescription) =>
                 prescription.profileId == pid || state.profileId == null,
@@ -136,6 +138,7 @@ class PrescriptionsController extends StateNotifier<PrescriptionsState> {
           .toList(growable: false);
 
       state = state.copyWith(items: next, isUploading: false, clearError: true);
+      if (saved == null) unawaited(load(profileId: pid));
     } catch (e) {
       if (!mounted) return;
       state = state.copyWith(isUploading: false, error: e.toString());

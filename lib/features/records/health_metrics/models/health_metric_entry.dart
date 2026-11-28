@@ -13,6 +13,7 @@ class HealthMetricEntry {
     this.context,
     this.notes,
     this.recordedByUid,
+    this.entryPurpose,
     this.createdAt,
     this.updatedAt,
     this.revision,
@@ -50,6 +51,7 @@ class HealthMetricEntry {
 
   final String? notes;
   final String? recordedByUid;
+  final String? entryPurpose;
 
   final DateTime? createdAt;
   final DateTime? updatedAt;
@@ -88,6 +90,7 @@ class HealthMetricEntry {
       secondaryValue: _readNullableDouble(json, 'secondary_value'),
       context: _readNullableString(json, 'context'),
       notes: _readNullableString(json, 'notes'),
+      entryPurpose: json['entry_purpose'] as String?,
       recordedByUid: _readNullableString(json, 'recorded_by_uid'),
       createdAt: _readNullableDateTime(json, 'created_at'),
       updatedAt: _readNullableDateTime(json, 'updated_at'),
@@ -123,6 +126,7 @@ class HealthMetricEntry {
           : secondaryValue ?? this.secondaryValue,
       context: clearContext ? null : context ?? this.context,
       notes: clearNotes ? null : notes ?? this.notes,
+      entryPurpose: entryPurpose,
       recordedByUid: recordedByUid ?? this.recordedByUid,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,

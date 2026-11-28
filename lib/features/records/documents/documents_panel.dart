@@ -16,11 +16,14 @@ class DocumentsPanel extends ConsumerStatefulWidget {
     super.key,
     required this.profileId,
     this.showUploadActions = true,
+    this.showRecords = true,
+    this.allowedDocumentTypes,
     this.title = 'Documents',
     this.emptyText = 'No documents uploaded.',
   });
   final String profileId, title, emptyText;
-  final bool showUploadActions;
+  final bool showUploadActions, showRecords;
+  final List<String>? allowedDocumentTypes;
   @override
   ConsumerState<DocumentsPanel> createState() => _DocumentsPanelState();
 }
@@ -106,8 +109,11 @@ class _DocumentsPanelState extends ConsumerState<DocumentsPanel> {
     }
     final draft = await showDialog<_DocumentDraft>(
       context: context,
-      builder: (_) =>
-          _DocumentEditor(canManage: canManage, fileName: file.name),
+      builder: (_) => _DocumentEditor(
+        canManage: canManage,
+        fileName: file.name,
+        allowedTypes: widget.allowedDocumentTypes,
+      ),
     );
     if (!mounted || draft == null || !_sameScope(service, profileId)) return;
     try {
@@ -228,6 +234,25 @@ class _DocumentsPanelState extends ConsumerState<DocumentsPanel> {
   Widget build(BuildContext context) {
     if (widget.profileId.trim().isEmpty) {
       return const Text('Profile ID is required.');
+    }
+    if (!widget.showRecords) {
+      return Column(
+        children: [
+          const Text(
+            'Document reading is not granted. Uploads remain attributed to the representative.',
+          ),
+          if (widget.showUploadActions)
+            FilledButton(
+              onPressed: _busy ? null : _upload,
+              child: const Text('Upload personal document'),
+            ),
+          if (_pending != null)
+            TextButton(
+              onPressed: _busy ? null : _retry,
+              child: const Text('Retry finalization'),
+            ),
+        ],
+      );
     }
     final query = _query;
     final result = ref.watch(documentsControllerProvider(query));
@@ -382,10 +407,12 @@ class _DocumentEditor extends StatefulWidget {
     required this.canManage,
     this.document,
     this.fileName,
+    this.allowedTypes,
   });
   final bool canManage;
   final Document? document;
   final String? fileName;
+  final List<String>? allowedTypes;
   @override
   State<_DocumentEditor> createState() => _DocumentEditorState();
 }
@@ -433,6 +460,11 @@ class _DocumentEditorState extends State<_DocumentEditor> {
               isExpanded: true,
               decoration: const InputDecoration(labelText: 'Document type'),
               items: DocumentType.values
+                  .where(
+                    (type) =>
+                        widget.allowedTypes == null ||
+                        widget.allowedTypes!.contains(type.wire),
+                  )
                   .map((e) => DropdownMenuItem(value: e, child: Text(e.label)))
                   .toList(),
               onChanged: (v) {

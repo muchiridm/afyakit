@@ -161,6 +161,13 @@ class _PrescriptionsScreenState extends ConsumerState<PrescriptionsScreen> {
     final canUsePrescriptions = profileId != null && controller != null;
 
     final children = <Widget>[
+      if (canUpload && !access.contains('read'))
+        const Padding(
+          padding: EdgeInsets.all(16),
+          child: Text(
+            'Prescription reading is not granted. You may upload a prescription.',
+          ),
+        ),
       if (!_fixedToProfile || _selectedProfile != null)
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),

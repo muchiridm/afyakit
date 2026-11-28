@@ -129,7 +129,7 @@ class DocumentsService {
     return DocumentUploadReservation.fromJson(raw);
   }
 
-  Future<Document> create({
+  Future<Document?> create({
     required String profileId,
     required DocumentCreateInput input,
   }) async {
@@ -138,6 +138,11 @@ class DocumentsService {
       routes.recordsDocuments(),
       data: input.toJson(),
     );
+    if (!isCurrent()) throw StateError('File session changed');
+    final result = _map(_map(res.data)['document']);
+    if (result['ok'] == true && result['document_id'] == input.documentId) {
+      return null;
+    }
     return _document(
       _map(res.data)['document'],
       profileId: profileId,
@@ -145,7 +150,7 @@ class DocumentsService {
     );
   }
 
-  Future<Document> upload({
+  Future<Document?> upload({
     required String profileId,
     required PickedDocumentFile file,
     required DocumentType documentType,

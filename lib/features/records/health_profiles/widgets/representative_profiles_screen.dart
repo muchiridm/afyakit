@@ -1,3 +1,4 @@
+import 'representative_personal_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -36,13 +37,21 @@ class RepresentativeProfilesScreen extends ConsumerWidget {
             const Padding(
               padding: EdgeInsets.all(16),
               child: Text(
-                'Active, accepted grants only. Personal records and application sharing are not available through representative grants yet.',
+                'Act only within the patient’s approved scope. Application sharing and enrolment are unavailable.',
               ),
             ),
             if (rows.isEmpty)
               const ListTile(title: Text('No active representative grants')),
             for (final row in rows)
               ListTile(
+                onTap: row.allowedActions.isEmpty
+                    ? null
+                    : () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) =>
+                              RepresentativePersonalScreen(grant: row),
+                        ),
+                      ),
                 title: Text(row.fullName),
                 subtitle: Text(
                   '${row.profileId} · Valid until ${row.validUntil.toLocal()}',

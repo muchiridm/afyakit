@@ -773,13 +773,31 @@ class ProfileContactLinkInput {
 
 /// Grant discovery is deliberately not a clinical Profile or a navigation permission.
 class RepresentativeProfileSummary {
-  const RepresentativeProfileSummary({required this.profileId, required this.fullName, required this.validUntil});
+  const RepresentativeProfileSummary({
+    required this.profileId,
+    required this.fullName,
+    required this.validUntil,
+    this.grantId = '',
+    this.revision = 0,
+    this.allowedActions = const [],
+    this.allowedDocumentTypes = const [],
+  });
   final String profileId;
   final String fullName;
   final DateTime validUntil;
-  factory RepresentativeProfileSummary.fromMap(Map<String, Object?> value) => RepresentativeProfileSummary(
-    profileId: value['profile_id'] as String,
-    fullName: value['full_name'] as String,
-    validUntil: DateTime.parse(value['valid_until'] as String),
-  );
+  final String grantId;
+  final int revision;
+  final List<String> allowedActions, allowedDocumentTypes;
+  factory RepresentativeProfileSummary.fromMap(Map<String, Object?> value) =>
+      RepresentativeProfileSummary(
+        allowedDocumentTypes: List<String>.from(
+          value['allowed_document_types'] as List? ?? const [],
+        ),
+        grantId: value['grant_id'] as String,
+        revision: value['revision'] as int,
+        allowedActions: List<String>.from(value['allowed_actions'] as List),
+        profileId: value['profile_id'] as String,
+        fullName: value['full_name'] as String,
+        validUntil: DateTime.parse(value['valid_until'] as String),
+      );
 }

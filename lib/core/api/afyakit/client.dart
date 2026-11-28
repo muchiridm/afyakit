@@ -78,7 +78,33 @@ final class _ExtraKeys {
 final class AfyaKitClient {
   final Dio dio;
 
-  AfyaKitClient(this.dio);
+  AfyaKitClient(
+    this.dio, {
+    this.contextHeaders = const {},
+    this.isContextCurrent,
+    this.onContextDenied,
+  });
+  final Map<String, String> contextHeaders;
+  final bool Function()? isContextCurrent;
+  final void Function()? onContextDenied;
+  void _checkContext() {
+    if (isContextCurrent?.call() == false) {
+      throw StateError('Authorization context changed');
+    }
+  }
+
+  Future<Response<T>> _fence<T>(Future<Response<T>> pending) async {
+    try {
+      final response = await pending;
+      _checkContext();
+      return response;
+    } on DioException catch (error) {
+      if ([401, 403, 404].contains(error.response?.statusCode)) {
+        onContextDenied?.call();
+      }
+      rethrow;
+    }
+  }
 
   static Future<AfyaKitClient> create({
     required String baseUrl,
@@ -371,6 +397,7 @@ final class AfyaKitClient {
   // ─────────────────────────────────────────────
 
   Options _mergeOptions(Options? options, {required bool allow404}) {
+    _checkContext();
     final extra = <String, dynamic>{
       ...?options?.extra,
 
@@ -378,7 +405,11 @@ final class AfyaKitClient {
     };
 
     return (options ?? Options()).copyWith(
-      extra: extra,
+      extra: {
+        ...extra,
+        if (contextHeaders.isNotEmpty) 'sensitiveResponse': true,
+      },
+      headers: {...?options?.headers, ...contextHeaders},
       validateStatus: (code) {
         final c = code ?? 0;
 
@@ -398,11 +429,13 @@ final class AfyaKitClient {
     ProgressCallback? onReceiveProgress,
     bool allow404 = false,
   }) {
-    return dio.getUri<T>(
-      uri,
-      options: _mergeOptions(options, allow404: allow404),
-      cancelToken: cancelToken,
-      onReceiveProgress: onReceiveProgress,
+    return _fence(
+      dio.getUri<T>(
+        uri,
+        options: _mergeOptions(options, allow404: allow404),
+        cancelToken: cancelToken,
+        onReceiveProgress: onReceiveProgress,
+      ),
     );
   }
 
@@ -415,13 +448,15 @@ final class AfyaKitClient {
     ProgressCallback? onReceiveProgress,
     bool allow404 = false,
   }) {
-    return dio.postUri<T>(
-      uri,
-      data: data,
-      options: _mergeOptions(options, allow404: allow404),
-      cancelToken: cancelToken,
-      onSendProgress: onSendProgress,
-      onReceiveProgress: onReceiveProgress,
+    return _fence(
+      dio.postUri<T>(
+        uri,
+        data: data,
+        options: _mergeOptions(options, allow404: allow404),
+        cancelToken: cancelToken,
+        onSendProgress: onSendProgress,
+        onReceiveProgress: onReceiveProgress,
+      ),
     );
   }
 
@@ -434,13 +469,15 @@ final class AfyaKitClient {
     ProgressCallback? onReceiveProgress,
     bool allow404 = false,
   }) {
-    return dio.putUri<T>(
-      uri,
-      data: data,
-      options: _mergeOptions(options, allow404: allow404),
-      cancelToken: cancelToken,
-      onSendProgress: onSendProgress,
-      onReceiveProgress: onReceiveProgress,
+    return _fence(
+      dio.putUri<T>(
+        uri,
+        data: data,
+        options: _mergeOptions(options, allow404: allow404),
+        cancelToken: cancelToken,
+        onSendProgress: onSendProgress,
+        onReceiveProgress: onReceiveProgress,
+      ),
     );
   }
 
@@ -460,13 +497,15 @@ final class AfyaKitClient {
       throw ArgumentError.value(method, 'method', 'HTTP method is required');
     }
 
-    return dio.requestUri<T>(
-      uri,
-      data: data,
-      options: _mergeOptions(options, allow404: allow404).copyWith(method: m),
-      cancelToken: cancelToken,
-      onSendProgress: onSendProgress,
-      onReceiveProgress: onReceiveProgress,
+    return _fence(
+      dio.requestUri<T>(
+        uri,
+        data: data,
+        options: _mergeOptions(options, allow404: allow404).copyWith(method: m),
+        cancelToken: cancelToken,
+        onSendProgress: onSendProgress,
+        onReceiveProgress: onReceiveProgress,
+      ),
     );
   }
 
@@ -498,11 +537,13 @@ final class AfyaKitClient {
     CancelToken? cancelToken,
     bool allow404 = false,
   }) {
-    return dio.deleteUri<T>(
-      uri,
-      data: data,
-      options: _mergeOptions(options, allow404: allow404),
-      cancelToken: cancelToken,
+    return _fence(
+      dio.deleteUri<T>(
+        uri,
+        data: data,
+        options: _mergeOptions(options, allow404: allow404),
+        cancelToken: cancelToken,
+      ),
     );
   }
 }
