@@ -1,3 +1,4 @@
+import 'package:afyakit/features/records/health_profiles/widgets/representative_governance_screen.dart';
 import 'identity_claim_step.dart';
 import 'package:firebase_auth/firebase_auth.dart' as fb;
 // lib/core/auth/auth_session/widgets/login_screen.dart
@@ -220,6 +221,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     _buildHeader(context),
+                    StreamBuilder<fb.User?>(
+                      stream: fb.FirebaseAuth.instance.authStateChanges(),
+                      initialData: fb.FirebaseAuth.instance.currentUser,
+                      builder: (_, snapshot) => snapshot.data == null ? const SizedBox.shrink() : TextButton(
+                        onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const RepresentativeGovernanceScreen())),
+                        child: const Text('Manage representative authority'),
+                      ),
+                    ),
                     const SizedBox(height: 20),
                     _StepHint(text: state.stepHint),
                     const SizedBox(height: 16),

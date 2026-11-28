@@ -1,3 +1,4 @@
+import 'representative_governance_screen.dart';
 import '../../native_contacts/onboarding/contact_onboarding_screen.dart';
 import 'representative_personal_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,6 +22,14 @@ class RepresentativeProfilesScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Representative grants'),
         actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const RepresentativeGovernanceScreen(),
+              ),
+            ),
+            child: const Text('Manage authority'),
+          ),
           TextButton(
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(

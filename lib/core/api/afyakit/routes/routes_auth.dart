@@ -4,6 +4,9 @@ part of 'routes.dart';
 
 extension AfyaKitAuthRoutes on AfyaKitRoutes {
   // Public login: POST /api/:tenantId/auth/login/*
+  Uri representativeManagement() => _uri('auth/representative-governance/me');
+  Uri relinquishGrant(String app, String grant) =>
+      _uri('auth/representative-governance/${_seg(app)}/${_seg(grant)}/revoke');
   Uri otpStart() => _uri('auth/login/otp/start');
 
   Uri otpVerify() => _uri('auth/login/otp/verify');

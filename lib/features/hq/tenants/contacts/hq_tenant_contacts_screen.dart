@@ -1,3 +1,4 @@
+import '../../../records/health_profiles/widgets/representative_governance_screen.dart';
 import '../../../records/native_contacts/onboarding/contact_onboarding_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -140,6 +141,16 @@ class _HqTenantContactsScreenState
             ),
           ),
           actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => RepresentativeGovernanceScreen(
+                    reviewTenant: widget.tenantId,
+                  ),
+                ),
+              ),
+              child: const Text('Review transition'),
+            ),
             TextButton(
               onPressed: () => Navigator.pop(ctx),
               child: const Text('Cancel'),

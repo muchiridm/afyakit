@@ -62,6 +62,35 @@ class ContactOnboardingService {
     }
   }
 
+  Future<Map<String, dynamic>> governance() =>
+      _request(routes.representativeManagement());
+  Future<Map<String, dynamic>> revokeManagedGrant(Map<String, dynamic> row) =>
+      _request(
+        routes.relinquishGrant(
+          row['app_id'] as String,
+          row['grant_id'] as String,
+        ),
+        {
+          'revision': row['revision'],
+          'reason': 'Explicit personal revocation or relinquishment',
+        },
+      );
+  Future<Map<String, dynamic>> transition(String tenant, String account) =>
+      _request(routes.representativeTransition(tenant, account));
+  Future<Map<String, dynamic>> continueRestriction(
+    String tenant,
+    String account,
+    Map<String, dynamic> decision,
+    String evidence,
+  ) => _request(routes.representativeTransition(tenant, account), {
+    'revision': decision['revision'],
+    'context_revision': decision['context_revision'],
+    'disposition': 'continued_restriction',
+    'reason': 'independent_authority_review',
+    'evidence_reference': evidence,
+    'independent': true,
+    'authority_verified': true,
+  });
   Future<Map<String, dynamic>> list() =>
       _request(routes.contactOnboardingRequests());
   Future<Map<String, dynamic>> submit({

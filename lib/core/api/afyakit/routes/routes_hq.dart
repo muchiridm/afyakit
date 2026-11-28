@@ -8,6 +8,10 @@ extension AfyaKitHqRoutes on AfyaKitRoutes {
   // /api/hq/tenants
   // ═════════════════════════════════════════════
 
+  Uri representativeTransition(String tenant, String account) => _uriCore(
+    'hq/tenants/${_seg(tenant)}/representative-transitions/${_seg(account)}',
+  );
+
   Uri hqContactOnboarding(
     String tenant,
     String app,
