@@ -1,3 +1,4 @@
+import '../../../records/native_contacts/onboarding/contact_onboarding_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'hq_tenant_contacts_controller.dart';
@@ -388,6 +389,15 @@ class _HqTenantContactsScreenState
       appBar: AppBar(
         title: Text('Tenant Contacts · ${widget.tenantId}'),
         actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) =>
+                    ContactOnboardingScreen(reviewTenant: widget.tenantId),
+              ),
+            ),
+            child: const Text('Review association'),
+          ),
           IconButton(
             tooltip: 'Refresh',
             onPressed: _loading ? null : _reload,

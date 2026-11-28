@@ -12,6 +12,11 @@ extension AfyaKitRecordsRoutes on AfyaKitRoutes {
     query: _recordsQuery(page: page, perPage: perPage),
   );
 
+  Uri contactOnboardingRequests() =>
+      _uri('records/contacts/onboarding-requests');
+  Uri cancelContactOnboarding(String id) =>
+      _uri('records/contacts/onboarding-requests/${_seg(id)}/cancel');
+
   Uri recordsContactCreate() => _uri('records/contacts');
 
   Uri recordsMyContact() => _uri('records/contacts/me');

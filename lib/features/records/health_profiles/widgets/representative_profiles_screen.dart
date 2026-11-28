@@ -1,3 +1,4 @@
+import '../../native_contacts/onboarding/contact_onboarding_screen.dart';
 import 'representative_personal_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -20,6 +21,14 @@ class RepresentativeProfilesScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Representative grants'),
         actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const ContactOnboardingScreen(),
+              ),
+            ),
+            child: const Text('Onboard dependant'),
+          ),
           IconButton(
             onPressed: () => ref.invalidate(representativeProfilesProvider),
             icon: const Icon(Icons.refresh),
@@ -44,7 +53,8 @@ class RepresentativeProfilesScreen extends ConsumerWidget {
               const ListTile(title: Text('No active representative grants')),
             for (final row in rows)
               ListTile(
-                onTap: row.allowedActions.isEmpty && row.enrolmentActions.isEmpty
+                onTap:
+                    row.allowedActions.isEmpty && row.enrolmentActions.isEmpty
                     ? null
                     : () => Navigator.of(context).push(
                         MaterialPageRoute<void>(

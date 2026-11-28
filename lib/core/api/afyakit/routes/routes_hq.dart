@@ -8,6 +8,15 @@ extension AfyaKitHqRoutes on AfyaKitRoutes {
   // /api/hq/tenants
   // ═════════════════════════════════════════════
 
+  Uri hqContactOnboarding(
+    String tenant,
+    String app,
+    String id, {
+    String? action,
+  }) => _uriCore(
+    'hq/tenants/${_seg(tenant)}/apps/${_seg(app)}/contact-onboarding/${_seg(id)}${action == null ? '' : '/${_seg(action)}'}',
+  );
+
   Uri listTenants() => _hqTenants();
 
   Uri createTenant() => _hqTenants();
