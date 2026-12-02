@@ -6,7 +6,7 @@ TENANT_ID="${1:-}"
 APP_ID="${2:-}"
 
 usage() {
-  echo "Usage: $0 <tenantId> <appId>"
+  echo "Usage: $0 <tenantId> <appId> [outputDir]"
   echo "       $0 hq afyakit"
 }
 
@@ -31,10 +31,12 @@ validate_id "$APP_ID" "app ID"
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 WEB_DIR="$ROOT_DIR/web"
-BUILD_DIR="$ROOT_DIR/build/web"
+BUILD_DIR="${3:-$ROOT_DIR/build/web}"
 
 # HQ has an explicit bootstrap and branding identity.
-if [[ "$TENANT_ID" == "hq" ]]; then
+if [[ "$TENANT_ID:$APP_ID" == "afyakit:afyakit" || "$TENANT_ID:$APP_ID" == "rpmoc:rpmoc" ]]; then
+  BRANDING_DIR="$WEB_DIR/tenants/afyakit"
+elif [[ "$TENANT_ID" == "hq" ]]; then
   if [[ "$APP_ID" != "afyakit" ]]; then
     echo "❌ HQ branding requires app ID: afyakit" >&2
     exit 2
@@ -75,8 +77,8 @@ fi
 APP_FAVICON="$BRANDING_DIR/favicon.png"
 APP_ICONS="$BRANDING_DIR/icons"
 
-# Allow the existing HQ directory to use the shared AfyaKit favicon.
-if [[ "$TENANT_ID" == "hq" && ! -f "$APP_FAVICON" ]]; then
+# Explicit AfyaKit branding consumers reuse its existing shared favicon.
+if [[ ( "$TENANT_ID" == "hq" || "$TENANT_ID:$APP_ID" == "afyakit:afyakit" || "$TENANT_ID:$APP_ID" == "rpmoc:rpmoc" ) && ! -f "$APP_FAVICON" ]]; then
   APP_FAVICON="$WEB_DIR/favicon.png"
 fi
 
@@ -89,19 +91,21 @@ require_file() {
   fi
 }
 
-require_dir() {
-  local path="$1"
-
-  if [[ ! -d "$path" ]]; then
-    echo "❌ Missing Web branding directory: $path"
-    exit 2
-  fi
-}
-
 # Validate everything before modifying build/web.
 require_file "$APP_MANIFEST"
 require_file "$APP_FAVICON"
-require_dir "$APP_ICONS"
+node - "$APP_MANIFEST" "$BRANDING_DIR" <<'NODE'
+const fs = require('fs');
+const path = require('path');
+const manifest = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+if (!Array.isArray(manifest.icons)) throw new Error('Missing manifest icon list');
+for (const icon of manifest.icons) {
+  const local = typeof icon.src === 'string' ? icon.src.split('?')[0] : '';
+  if (!/^icons\/[A-Za-z0-9_.-]+$/.test(local) || !fs.statSync(path.join(process.argv[3], local)).isFile()) {
+    throw new Error('Missing or unsupported manifest icon');
+  }
+}
+NODE
 
 echo "🎨 Applying Web branding"
 echo "   Tenant: $TENANT_ID"
@@ -118,7 +122,8 @@ cp "$APP_FAVICON" \
 rm -rf "$BUILD_DIR/icons"
 mkdir -p "$BUILD_DIR/icons"
 
-cp -R "$APP_ICONS/." \
-  "$BUILD_DIR/icons/"
+if [[ -d "$APP_ICONS" ]]; then
+  cp -R "$APP_ICONS/." "$BUILD_DIR/icons/"
+fi
 
 echo "✅ Applied Web branding: $TENANT_ID / $APP_ID"

@@ -1,0 +1,12 @@
+{
+  "id": "/",
+  "name": "Dana B TMC",
+  "short_name": "Dana B TMC",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#2196F3",
+  "description": "Healthcare services and medical support.",
+  "icons": []
+}
